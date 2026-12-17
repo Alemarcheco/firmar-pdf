@@ -30,18 +30,20 @@ android {
     }
 
     // Firma fija para que las actualizaciones se instalen encima sin borrar la app.
+    // La llave llega desde el secreto FIRMA_JKS_BASE64 de GitHub Actions.
+    val llave = file("firma.jks")
     signingConfigs {
         create("fija") {
-            storeFile = file("firma.jks")
-            storePassword = "firmarpdf2026"
+            storeFile = llave
+            storePassword = System.getenv("FIRMA_CLAVE") ?: ""
             keyAlias = "firmarpdf"
-            keyPassword = "firmarpdf2026"
+            keyPassword = System.getenv("FIRMA_CLAVE") ?: ""
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("fija")
+            signingConfig = if (llave.exists()) signingConfigs.getByName("fija") else signingConfigs.getByName("debug")
         }
     }
 }
