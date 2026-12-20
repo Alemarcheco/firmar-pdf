@@ -5,7 +5,6 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import 'aspas.dart';
 import 'reproductor.dart';
-import 'sonido.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -91,7 +90,6 @@ class PantallaPrincipal extends StatelessWidget {
                         child: Aspas(
                           girando: r.encendido,
                           velocidad: r.velocidad,
-                          tipo: r.tipo,
                         ),
                       ),
                     ),
@@ -111,39 +109,12 @@ class PantallaPrincipal extends StatelessWidget {
                     onSelectionChanged: (s) => r.cambiarVelocidad(s.first),
                   ),
                   const SizedBox(height: 20),
-                  _Titulo('Tipo de ventilador'),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final t in TipoVentilador.values)
-                        ChoiceChip(
-                          label: Text(t.nombre),
-                          selected: r.tipo == t,
-                          onSelected: (_) => r.cambiarTipo(t),
-                        ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6, left: 4),
-                    child: Text(r.tipo.detalle,
-                        style: tema.textTheme.bodySmall
-                            ?.copyWith(color: Colors.white60)),
-                  ),
-                  const SizedBox(height: 12),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Oscilación'),
                     subtitle: const Text('El aire va y viene de lado a lado'),
                     value: r.oscila,
                     onChanged: r.cambiarOscila,
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Zumbido del motor'),
-                    subtitle: const Text('El ronroneo eléctrico de fondo'),
-                    value: r.motor,
-                    onChanged: r.cambiarMotor,
                   ),
                   const SizedBox(height: 8),
                   _Titulo('Volumen'),

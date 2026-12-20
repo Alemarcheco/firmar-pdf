@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'sonido.dart';
 
 /// Lleva el estado de la app: qué ventilador suena, a qué velocidad,
 /// el volumen y el temporizador.
@@ -16,10 +16,8 @@ class Reproductor extends ChangeNotifier {
   SharedPreferences? _prefs;
   Directory? _carpeta;
 
-  TipoVentilador tipo = TipoVentilador.pie;
   int velocidad = 2;
   bool oscila = false;
-  bool motor = true;
   double volumen = 0.8;
 
   bool encendido = false;
@@ -34,19 +32,14 @@ class Reproductor extends ChangeNotifier {
   String? _claveCargada;
   int _pedido = 0;
 
-  AjustesSonido get ajustes =>
-      AjustesSonido(tipo: tipo, velocidad: velocidad, oscila: oscila, motor: motor);
+  /// Nombre del sonido grabado que corresponde a los ajustes actuales.
+  String get clave => 'v$velocidad${oscila ? '_osc' : ''}';
 
   Future<void> iniciar() async {
     _prefs = await SharedPreferences.getInstance();
     final p = _prefs!;
-    tipo = TipoVentilador.values.firstWhere(
-      (t) => t.name == p.getString('tipo'),
-      orElse: () => TipoVentilador.pie,
-    );
     velocidad = p.getInt('velocidad') ?? 2;
     oscila = p.getBool('oscila') ?? false;
-    motor = p.getBool('motor') ?? true;
     volumen = p.getDouble('volumen') ?? 0.8;
     minutosTemporizador = p.getInt('temporizador') ?? 0;
     _carpeta = await getTemporaryDirectory();
@@ -68,43 +61,42 @@ class Reproductor extends ChangeNotifier {
   void _guardar() {
     final p = _prefs;
     if (p == null) return;
-    p.setString('tipo', tipo.name);
     p.setInt('velocidad', velocidad);
     p.setBool('oscila', oscila);
-    p.setBool('motor', motor);
     p.setDouble('volumen', volumen);
     p.setInt('temporizador', minutosTemporizador);
   }
 
-  Future<String> _archivo(AjustesSonido a) async {
+  /// Copia el sonido grabado a un archivo (así suena también en segundo plano).
+  Future<String> _archivo(String clave) async {
     final carpeta = _carpeta ?? await getTemporaryDirectory();
-    final f = File('${carpeta.path}/ventilador-v1-${a.clave}.wav');
+    final f = File('${carpeta.path}/ventilador-real-1-$clave.wav');
     if (!await f.exists()) {
-      final bytes = await compute(generarWav, a);
-      await f.writeAsBytes(bytes, flush: true);
+      final datos = await rootBundle.load('assets/sonidos/$clave.wav');
+      await f.writeAsBytes(datos.buffer.asUint8List(), flush: true);
     }
     return f.path;
   }
 
   Future<void> _cargar() async {
-    final a = ajustes;
-    if (_claveCargada == a.clave) return;
+    final c = clave;
+    if (_claveCargada == c) return;
     final pedido = ++_pedido;
-    final ruta = await _archivo(a);
+    final ruta = await _archivo(c);
     if (pedido != _pedido) return; // otro cambio llegó mientras se generaba
     await _jugador.setAudioSource(
       AudioSource.file(
         ruta,
         tag: MediaItem(
-          id: a.clave,
-          title: 'Ventilador ${tipo.nombre.toLowerCase()}',
-          album: 'Velocidad $velocidad',
+          id: c,
+          title: 'Ventilador',
+          album: 'Velocidad $velocidad${oscila ? ' · oscilando' : ''}',
           artist: 'Ventilador',
         ),
       ),
     );
     await _jugador.setLoopMode(LoopMode.one);
-    _claveCargada = a.clave;
+    _claveCargada = c;
   }
 
   Future<void> _aplicarVolumen() => _jugador.setVolume(volumen * _fundidoSalida);
@@ -141,7 +133,7 @@ class Reproductor extends ChangeNotifier {
     notifyListeners();
     if (!encendido) {
       // Dejarlo preparado para que arranque al instante.
-      unawaited(_archivo(ajustes));
+      unawaited(_archivo(clave));
       return;
     }
     preparando = true;
@@ -165,12 +157,6 @@ class Reproductor extends ChangeNotifier {
     }
   }
 
-  void cambiarTipo(TipoVentilador t) {
-    if (t == tipo) return;
-    tipo = t;
-    _cambiarSonido();
-  }
-
   void cambiarVelocidad(int v) {
     if (v == velocidad) return;
     velocidad = v;
@@ -179,11 +165,6 @@ class Reproductor extends ChangeNotifier {
 
   void cambiarOscila(bool v) {
     oscila = v;
-    _cambiarSonido();
-  }
-
-  void cambiarMotor(bool v) {
-    motor = v;
     _cambiarSonido();
   }
 

@@ -3,20 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-import 'sonido.dart';
-
 /// Dibujo animado del ventilador. Acelera y frena con inercia.
 class Aspas extends StatefulWidget {
   const Aspas({
     super.key,
     required this.girando,
     required this.velocidad,
-    required this.tipo,
   });
 
   final bool girando;
   final int velocidad;
-  final TipoVentilador tipo;
 
   @override
   State<Aspas> createState() => _AspasState();
@@ -30,12 +26,7 @@ class _AspasState extends State<Aspas> with SingleTickerProviderStateMixin {
 
   double get _objetivo {
     if (!widget.girando) return 0;
-    final base = switch (widget.tipo) {
-      TipoVentilador.techo => 0.6,
-      TipoVentilador.pc => 3.2,
-      TipoVentilador.torre => 2.4,
-      _ => 1.8,
-    };
+    const base = 1.8;
     return base * (0.6 + 0.35 * widget.velocidad);
   }
 
@@ -70,7 +61,6 @@ class _AspasState extends State<Aspas> with SingleTickerProviderStateMixin {
     return CustomPaint(
       painter: _Pintor(
         angulo: _angulo,
-        tipo: widget.tipo,
         brillo: widget.girando ? 1 : 0.55,
         desenfoque: (_vel / 2.2).clamp(0.0, 1.0),
       ),
@@ -81,23 +71,15 @@ class _AspasState extends State<Aspas> with SingleTickerProviderStateMixin {
 class _Pintor extends CustomPainter {
   _Pintor({
     required this.angulo,
-    required this.tipo,
     required this.brillo,
     required this.desenfoque,
   });
 
   final double angulo;
-  final TipoVentilador tipo;
   final double brillo;
   final double desenfoque;
 
-  int get _numAspas => switch (tipo) {
-        TipoVentilador.techo => 4,
-        TipoVentilador.caja => 5,
-        TipoVentilador.pc => 7,
-        TipoVentilador.torre => 9,
-        _ => 3,
-      };
+  int get _numAspas => 3;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -192,5 +174,5 @@ class _Pintor extends CustomPainter {
 
   @override
   bool shouldRepaint(_Pintor old) =>
-      old.angulo != angulo || old.tipo != tipo || old.brillo != brillo;
+      old.angulo != angulo || old.brillo != brillo;
 }
