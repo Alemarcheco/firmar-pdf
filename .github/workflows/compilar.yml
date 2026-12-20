@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   FLUTTER_VERSION: "3.50.3"
 
@@ -30,3 +33,11 @@ jobs:
         with:
           name: Ventilador
           path: Ventilador.apk
+      - name: Guardar el APK en la rama (para bajarlo fácil)
+        run: |
+          mkdir -p salida && cp Ventilador.apk salida/Ventilador.apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f salida/Ventilador.apk
+          git commit -m "APK compilado [skip ci]"
+          git push
